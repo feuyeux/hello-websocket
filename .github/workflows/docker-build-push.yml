@@ -1,42 +1,125 @@
 name: Docker Build & Push
 
 on:
+  workflow_call:
+    inputs:
+      push_images:
+        description: Push images to Docker Hub
+        required: false
+        default: false
+        type: boolean
+    secrets:
+      DOCKER_USERNAME:
+        required: false
+      DOCKER_TOKEN:
+        required: false
   push:
+    branches: [main]
     tags:
-      - 'v*'
+      - "v*"
+    paths:
+      - "docker/**"
+      - "hello-websocket-*/**"
+      - "PROTOCOL.md"
+      - ".github/workflows/docker-build-push.yml"
   workflow_dispatch:
+    inputs:
+      push_images:
+        description: Push images to Docker Hub
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: read
 
 concurrency:
-  group: docker-build-push-${{ github.ref }}
+  group: docker-build-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
   build-and-push:
+    name: Build and optionally push all images
     runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.settings.outputs.tag }}
+      push: ${{ steps.settings.outputs.push }}
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout repository
+        uses: actions/checkout@v4
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
 
+      - name: Resolve image tag and push flag
+        id: settings
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+          INPUT_PUSH: ${{ inputs.push_images }}
+        run: |
+          push="false"
+          tag="1.0.0"
+          if [ "$EVENT_NAME" = "push" ]; then
+            if [ "$REF_TYPE" = "tag" ]; then
+              push="true"
+              tag="${REF_NAME#v}"
+            fi
+          elif [ "$INPUT_PUSH" = "true" ]; then
+            push="true"
+          fi
+          echo "push=$push" >> "$GITHUB_OUTPUT"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "Image tag: $tag"
+          echo "Push images: $push"
+
       - name: Login to Docker Hub
+        if: steps.settings.outputs.push == 'true'
         uses: docker/login-action@v3
         with:
           username: ${{ secrets.DOCKER_USERNAME }}
           password: ${{ secrets.DOCKER_TOKEN }}
 
       - name: Build all images
+        env:
+          IMAGE_TAG: ${{ steps.settings.outputs.tag }}
         run: |
           cd docker
           chmod +x build_image.sh
-          echo "IMAGE_TAG=${GITHUB_REF_NAME#v}" >> "$GITHUB_ENV"
-          IMAGE_TAG="${GITHUB_REF_NAME#v}" ./build_image.sh --all
+          ./build_image.sh --all --batch-size 3
 
       - name: Push all images
+        if: steps.settings.outputs.push == 'true'
+        env:
+          IMAGE_TAG: ${{ steps.settings.outputs.tag }}
         run: |
           cd docker
           chmod +x push_image.sh
           ./push_image.sh --all
+
+  build-summary:
+    name: Docker Build Summary
+    runs-on: ubuntu-latest
+    needs: [build-and-push]
+    if: always()
+    steps:
+      - name: Generate summary
+        env:
+          BUILD_RESULT: ${{ needs.build-and-push.result }}
+          IMAGE_TAG: ${{ needs.build-and-push.outputs.tag }}
+          PUSH_IMAGES: ${{ needs.build-and-push.outputs.push }}
+        run: |
+          echo "# Docker Build Summary" >> "$GITHUB_STEP_SUMMARY"
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          echo "## Build Status" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Build: ${BUILD_RESULT}" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Trigger: ${{ github.event_name }}" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Image tag: ${IMAGE_TAG}" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Pushed: ${PUSH_IMAGES}" >> "$GITHUB_STEP_SUMMARY"
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          echo "Images: feuyeux/ws_server_<lang> and feuyeux/ws_client_<lang>" >> "$GITHUB_STEP_SUMMARY"
+          echo "Generated on: $(date)" >> "$GITHUB_STEP_SUMMARY"
+          if [ "$BUILD_RESULT" != "success" ]; then
+            exit 1
+          fi

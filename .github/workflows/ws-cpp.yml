@@ -1,0 +1,42 @@
+name: WebSocket C++
+
+on:
+  workflow_call:
+  push:
+    branches: [main]
+    paths:
+      - "hello-websocket-cpp/**"
+      - "tests/protocol-vectors.json"
+      - "PROTOCOL.md"
+      - ".github/workflows/ws-cpp.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "hello-websocket-cpp/**"
+      - "tests/protocol-vectors.json"
+      - "PROTOCOL.md"
+      - ".github/workflows/ws-cpp.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  cpp-build-test:
+    name: C++ Build & Test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build and test
+        run: ./hello-websocket-cpp/scripts/build.sh
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: cpp-artifacts
+          path: |
+            hello-websocket-cpp/build/ws_server
+            hello-websocket-cpp/build/ws_client
+          retention-days: 7

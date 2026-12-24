@@ -1,0 +1,54 @@
+name: WebSocket Rust
+
+on:
+  workflow_call:
+  push:
+    branches: [main]
+    paths:
+      - "hello-websocket-rust/**"
+      - "tests/protocol-vectors.json"
+      - "PROTOCOL.md"
+      - ".github/workflows/ws-rust.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "hello-websocket-rust/**"
+      - "tests/protocol-vectors.json"
+      - "PROTOCOL.md"
+      - ".github/workflows/ws-rust.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  rust-build-test:
+    name: Rust Build & Test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@1.97.0
+
+      - name: Cache Cargo dependencies
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            hello-websocket-rust/target
+          key: ${{ runner.os }}-cargo-rust-${{ hashFiles('hello-websocket-rust/Cargo.lock') }}
+
+      - name: Build and test
+        run: ./hello-websocket-rust/scripts/build.sh
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: rust-artifacts
+          path: |
+            hello-websocket-rust/target/release/ws-server
+            hello-websocket-rust/target/release/ws-client
+          retention-days: 7

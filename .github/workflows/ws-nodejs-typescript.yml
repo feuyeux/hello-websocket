@@ -1,0 +1,59 @@
+name: WebSocket Node.js & TypeScript
+
+on:
+  workflow_call:
+  push:
+    branches: [main]
+    paths:
+      - "hello-websocket-nodejs/**"
+      - "hello-websocket-ts/**"
+      - "tests/protocol-vectors.json"
+      - "PROTOCOL.md"
+      - ".github/workflows/ws-nodejs-typescript.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "hello-websocket-nodejs/**"
+      - "hello-websocket-ts/**"
+      - "tests/protocol-vectors.json"
+      - "PROTOCOL.md"
+      - ".github/workflows/ws-nodejs-typescript.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  nodejs-build-test:
+    name: Node.js Build & Test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: hello-websocket-nodejs/package-lock.json
+
+      - name: Build and test
+        run: ./hello-websocket-nodejs/scripts/build.sh
+
+  typescript-build-test:
+    name: TypeScript Build & Test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: hello-websocket-ts/package-lock.json
+
+      - name: Build and test
+        run: ./hello-websocket-ts/scripts/build.sh

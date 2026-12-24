@@ -55,6 +55,7 @@ KISS_INTERVAL = 5.0
 
 # ─── Primitive Encoders ──────────────────────────────────────────────────
 
+
 class ByteWriter:
     def __init__(self):
         self.buf = bytearray()
@@ -91,6 +92,7 @@ class ByteWriter:
 
 # ─── Primitive Decoders ─────────────────────────────────────────────────
 
+
 class ByteReader:
     def __init__(self, data: bytes):
         self.data = data
@@ -101,7 +103,9 @@ class ByteReader:
 
     def require(self, size: int, field: str):
         if size < 0 or size > self.remaining():
-            raise ValueError(f"{field} requires {size} bytes, only {self.remaining()} remain")
+            raise ValueError(
+                f"{field} requires {size} bytes, only {self.remaining()} remain"
+            )
 
     def read_u8(self) -> int:
         self.require(1, "u8")
@@ -111,32 +115,32 @@ class ByteReader:
 
     def read_u16(self) -> int:
         self.require(2, "u16")
-        v = struct.unpack(">H", self.data[self.pos:self.pos + 2])[0]
+        v = struct.unpack(">H", self.data[self.pos : self.pos + 2])[0]
         self.pos += 2
         return v
 
     def read_u32(self) -> int:
         self.require(4, "u32")
-        v = struct.unpack(">I", self.data[self.pos:self.pos + 4])[0]
+        v = struct.unpack(">I", self.data[self.pos : self.pos + 4])[0]
         self.pos += 4
         return v
 
     def read_i32(self) -> int:
         self.require(4, "i32")
-        v = struct.unpack(">i", self.data[self.pos:self.pos + 4])[0]
+        v = struct.unpack(">i", self.data[self.pos : self.pos + 4])[0]
         self.pos += 4
         return v
 
     def read_i64(self) -> int:
         self.require(8, "i64")
-        v = struct.unpack(">q", self.data[self.pos:self.pos + 8])[0]
+        v = struct.unpack(">q", self.data[self.pos : self.pos + 8])[0]
         self.pos += 8
         return v
 
     def read_string(self) -> str:
         ln = self.read_u32()
         self.require(ln, "string")
-        s = self.data[self.pos:self.pos + ln].decode("utf-8")
+        s = self.data[self.pos : self.pos + ln].decode("utf-8")
         self.pos += ln
         return s
 
@@ -153,6 +157,7 @@ class ByteReader:
 
 
 # ─── Frame Codec ─────────────────────────────────────────────────────────
+
 
 def encode_frame(msg_type: int, payload: bytes) -> bytes:
     header = struct.pack(">BBBB", MAGIC, VERSION, msg_type, 0x00)
@@ -189,10 +194,11 @@ def decode_frame(data: bytes):
             ERR_TRUNCATED_PAYLOAD,
             f"payload length mismatch: declared {payload_len}, available {len(data) - HEADER_LEN}",
         )
-    return msg_type, data[HEADER_LEN:HEADER_LEN + payload_len]
+    return msg_type, data[HEADER_LEN : HEADER_LEN + payload_len]
 
 
 # ─── Message Types ───────────────────────────────────────────────────────
+
 
 @dataclass
 class Hello:
@@ -361,6 +367,7 @@ class ErrorMsg:
 
 # ─── Message Dispatch ────────────────────────────────────────────────────
 
+
 class Message:
     def __init__(self, msg_type: int):
         self.type = msg_type
@@ -389,7 +396,9 @@ def decode_message(data: bytes) -> Message:
     elif msg_type == MSG_BONJOUR:
         msg.bonjour = Bonjour(server_language=r.read_string())
     elif msg_type == MSG_ECHO_REQUEST:
-        msg.echo_req = EchoRequest(id=r.read_i64(), meta=r.read_string(), data=r.read_string())
+        msg.echo_req = EchoRequest(
+            id=r.read_i64(), meta=r.read_string(), data=r.read_string()
+        )
     elif msg_type == MSG_ECHO_RESPONSE:
         status = r.read_i32()
         count = r.read_u32()
@@ -404,17 +413,25 @@ def decode_message(data: bytes) -> Message:
         msg.echo_resp = EchoResponse(status=status, results=results)
     elif msg_type == MSG_KISS_REQUEST:
         msg.kiss_req = KissRequest(
-            os_name=r.read_string(), os_version=r.read_string(),
-            os_release=r.read_string(), os_architecture=r.read_string())
+            os_name=r.read_string(),
+            os_version=r.read_string(),
+            os_release=r.read_string(),
+            os_architecture=r.read_string(),
+        )
     elif msg_type == MSG_KISS_RESPONSE:
         msg.kiss_resp = KissResponse(
-            language=r.read_string(), encoding=r.read_string(), time_zone=r.read_string())
+            language=r.read_string(),
+            encoding=r.read_string(),
+            time_zone=r.read_string(),
+        )
     elif msg_type == MSG_PING:
         msg.ping = Ping(timestamp_ms=r.read_i64())
     elif msg_type == MSG_PONG:
         msg.pong = Pong(timestamp_ms=r.read_i64())
     elif msg_type == MSG_TIME_NOTIFICATION:
-        msg.time_notif = TimeNotification(timestamp_ms=r.read_i64(), iso8601=r.read_string())
+        msg.time_notif = TimeNotification(
+            timestamp_ms=r.read_i64(), iso8601=r.read_string()
+        )
     elif msg_type == MSG_RANDOM_NUMBER:
         msg.random = RandomNumber(id=r.read_i64(), number=r.read_i64())
     elif msg_type == MSG_HASH_RESPONSE:
@@ -424,12 +441,15 @@ def decode_message(data: bytes) -> Message:
     elif msg_type == MSG_ERROR:
         msg.error = ErrorMsg(code=r.read_i32(), message=r.read_string())
     else:
-        raise CodecError(ERR_UNKNOWN_MSG_TYPE, f"unknown message type: 0x{msg_type:02x}")
+        raise CodecError(
+            ERR_UNKNOWN_MSG_TYPE, f"unknown message type: 0x{msg_type:02x}"
+        )
 
     return msg
 
 
 # ─── Utility ─────────────────────────────────────────────────────────────
+
 
 def now_ms() -> int:
     return int(time.time() * 1000)

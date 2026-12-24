@@ -1,0 +1,40 @@
+name: WebSocket PHP
+
+on:
+  workflow_call:
+  push:
+    branches: [main]
+    paths:
+      - "hello-websocket-php/**"
+      - "tests/protocol-vectors.json"
+      - "PROTOCOL.md"
+      - ".github/workflows/ws-php.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "hello-websocket-php/**"
+      - "tests/protocol-vectors.json"
+      - "PROTOCOL.md"
+      - ".github/workflows/ws-php.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  php-build-test:
+    name: PHP Build & Test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.5"
+          tools: composer:v2
+          coverage: none
+
+      - name: Build and test
+        run: ./hello-websocket-php/scripts/build.sh

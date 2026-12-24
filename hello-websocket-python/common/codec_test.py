@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Codec unit tests for the Python implementation."""
 
-import sys
 import os
+import sys
+
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from common.codec import *
@@ -12,8 +13,27 @@ def test_hello_worked_example():
     """Test the worked example from PROTOCOL.md section 9."""
     hello = Hello(client_language="Go")
     data = hello.encode()
-    expected = bytes([0x48, 0x01, 0x01, 0x00, 0x00, 0x00, 0x00, 0x06, 0x00, 0x00, 0x00, 0x02, 0x47, 0x6F])
-    assert data == expected, f"HELLO encode mismatch:\n  got:  {data.hex()}\n  want: {expected.hex()}"
+    expected = bytes(
+        [
+            0x48,
+            0x01,
+            0x01,
+            0x00,
+            0x00,
+            0x00,
+            0x00,
+            0x06,
+            0x00,
+            0x00,
+            0x00,
+            0x02,
+            0x47,
+            0x6F,
+        ]
+    )
+    assert (
+        data == expected
+    ), f"HELLO encode mismatch:\n  got:  {data.hex()}\n  want: {expected.hex()}"
 
 
 def test_round_trip_hello():
@@ -38,8 +58,10 @@ def test_round_trip_echo_request():
 
 
 def test_round_trip_echo_response():
-    orig = EchoResponse(status=200, results=[
-        EchoResult(idx=123, type=0, kv={"id": "1", "data": "Hello"})])
+    orig = EchoResponse(
+        status=200,
+        results=[EchoResult(idx=123, type=0, kv={"id": "1", "data": "Hello"})],
+    )
     msg = decode_message(orig.encode())
     assert msg.echo_resp.status == 200
     assert len(msg.echo_resp.results) == 1
@@ -47,7 +69,9 @@ def test_round_trip_echo_response():
 
 
 def test_round_trip_kiss():
-    orig = KissRequest(os_name="Linux", os_version="6.6", os_release="arch", os_architecture="AMD64")
+    orig = KissRequest(
+        os_name="Linux", os_version="6.6", os_release="arch", os_architecture="AMD64"
+    )
     msg = decode_message(orig.encode())
     assert msg.kiss_req.os_name == "Linux"
     assert msg.kiss_req.os_architecture == "AMD64"
@@ -129,7 +153,9 @@ def test_hash_number():
 
 
 if __name__ == "__main__":
-    tests = [v for k, v in sorted(globals().items()) if k.startswith("test_") and callable(v)]
+    tests = [
+        v for k, v in sorted(globals().items()) if k.startswith("test_") and callable(v)
+    ]
     passed = 0
     failed = 0
     for t in tests:

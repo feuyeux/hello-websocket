@@ -1,0 +1,77 @@
+name: WebSocket Java & Kotlin
+
+on:
+  workflow_call:
+  push:
+    branches: [main]
+    paths:
+      - "hello-websocket-java/**"
+      - "hello-websocket-kotlin/**"
+      - "tests/protocol-vectors.json"
+      - "PROTOCOL.md"
+      - ".github/workflows/ws-java-kotlin.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "hello-websocket-java/**"
+      - "hello-websocket-kotlin/**"
+      - "tests/protocol-vectors.json"
+      - "PROTOCOL.md"
+      - ".github/workflows/ws-java-kotlin.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  java-build-test:
+    name: Java Build & Test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "25"
+          cache: maven
+
+      - name: Build and test
+        run: ./hello-websocket-java/scripts/build.sh
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: java-artifacts
+          path: hello-websocket-java/target/*.jar
+          retention-days: 7
+
+  kotlin-build-test:
+    name: Kotlin Build & Test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Build and test
+        run: ./hello-websocket-kotlin/scripts/build.sh
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: kotlin-artifacts
+          path: |
+            hello-websocket-kotlin/server/build/libs/*.jar
+            hello-websocket-kotlin/client/build/libs/*.jar
+          retention-days: 7

@@ -2,7 +2,17 @@
 
 Multi-stage Dockerfiles for all 12 language implementations, plus build/run/push scripts and docker-compose orchestration.
 
+## CI
+
+- `docker-dependency-validation.yml` builds every server/client target when dependency files or Dockerfiles change.
+- `docker-build-push.yml` builds all images and pushes them for version tags (or when called with `push_images: true`).
+- `docker-scheduled-build.yml` calls the reusable build workflow weekly.
+- `smoke_test_all.sh --interop` runs the same-server smoke test and the full 12 × 12 matrix from `integration-tests/test-interop.sh`; logs and `interop-results.json` land in `docker/smoke_logs/` and are uploaded by `ws-integration-tests.yml`.
+
 ## Container Runtime
+
+Detailed Apple `container` setup and limitations are documented in
+[CONTAINER_RUNTIME.md](CONTAINER_RUNTIME.md).
 
 `build_image.sh`, `run_container.sh`, `push_image.sh`, and `smoke_test_all.sh` automatically select a runtime:
 

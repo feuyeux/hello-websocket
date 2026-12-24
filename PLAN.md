@@ -1,6 +1,6 @@
 # Hello Websocket - Complete Implementation Plan
 
-> **Status: complete.** All acceptance criteria in section 8 are implemented and verified in CI. See `docs/PARITY_MATRIX.md` for the audited per-language matrix.
+> **Status: complete.** All acceptance criteria in section 8 are implemented and verified in CI. See `docs/PARITY_MATRIX.md` for the audited per-language matrix. Engineering automation has since been aligned with hello-grpc; see [section 9](#9-engineering-alignment-with-hello-grpc).
 
 Benchmark: `/d/coding/hello-grpc/` (12-language gRPC reference project)
 Target: `/d/coding/hello-websocket/` - 12 programming languages, server AND client, complete WebSocket functionality, fully dockerized.
@@ -36,18 +36,18 @@ Mirrors the hello-grpc README matrix table. Each language uses its idiomatic Web
 
 | # | Language | WebSocket Library | Build System | Docker Base Image |
 |:--|:---------|:------------------|:-------------|:------------------|
-| 1 | Java | Netty 4.2 (netty-codec-http, netty-handler) | Maven | maven:3.9-eclipse-temurin-25 then eclipse-temurin:25-jre-alpine |
-| 2 | Go | gorilla/websocket v1.5 | Go Modules | golang:1.23-alpine |
-| 3 | Rust | tokio-tungstenite 0.29 | Cargo | rust:1.81-alpine3.20 |
-| 4 | C++ | uWebSockets (or websocketpp fallback) | CMake | debian:12-slim with build deps |
-| 5 | C# | System.Net.WebSockets (ASP.NET Core server + ClientWebSocket) | dotnet / NuGet | mcr.microsoft.com/dotnet/sdk:8.0 then runtime:8.0 |
-| 6 | Python | websockets >=12.0 | pip / venv | python:3.11-slim |
-| 7 | Node.js | ws ^8.14 | npm | node:21-alpine |
-| 8 | TypeScript | ws + @types/ws, compiled with tsc | npm + TSC | node:21-alpine |
-| 9 | Dart | web_socket_channel (shelf_web_socket for server) | pub | dart:3 |
-| 10 | Kotlin | ktor 3.x (ktor-server-websockets, ktor-client-websockets) | Gradle | gradle:8-jdk-21 then eclipse-temurin:21-jre-alpine |
-| 11 | Swift | Vapor 4 (server WebSocket) + URLSessionWebSocketTask (client) | SPM | swift:6.0.1-slim |
-| 12 | PHP | Ratchet (server, ReactPHP) + textalk/websocket (client) | Composer | composer:2.8 then php:8.3-cli |
+| 1 | Java | Java-WebSocket 1.6.0 | Maven | maven:3-eclipse-temurin-25 then eclipse-temurin:25-jre-alpine |
+| 2 | Go | gorilla/websocket 1.5.3 | Go Modules | golang:1.26-alpine then alpine:3.24 |
+| 3 | Rust | tokio-tungstenite 0.30 | Cargo | rust:1.97-slim-bookworm then debian:bookworm-slim |
+| 4 | C++ | dependency-free RFC 6455 layer | CMake | debian:bookworm-slim |
+| 5 | C# | System.Net.WebSockets (ASP.NET Core server + ClientWebSocket) | dotnet / NuGet | mcr.microsoft.com/dotnet/sdk:9.0 then aspnet:9.0-alpine |
+| 6 | Python | websockets 16.1.1 | pip / venv | python:3.14-slim |
+| 7 | Node.js | ws ^8 | npm | node:24-alpine |
+| 8 | TypeScript | ws + @types/ws, compiled with tsc | npm + TSC | node:24-alpine |
+| 9 | Dart | dart:io WebSocket | pub | dart:3.12.2 then debian:bookworm-slim |
+| 10 | Kotlin | Ktor 3.6.2 (ktor-server-websockets, ktor-client-websockets) | Gradle wrapper 8.14 | gradle:8.14-jdk21 then eclipse-temurin:21-jre-alpine |
+| 11 | Swift | dependency-free socket / RFC 6455 layer | SPM | swift:6.3 then swift:6.3-slim |
+| 12 | PHP | Ratchet (server, ReactPHP) + Pawl (client) | Composer | composer:2 then php:8.5-cli |
 
 
 ---
@@ -327,8 +327,7 @@ hello-websocket/
     push_image.sh                     # Push per-language images to registry.
     docker-compose.yml                # All-up: one server + 11 clients.
     docker-compose.<lang>.yml         # Per-language: server + client (12 files).
-    tls/                              # TLS certs for secure mode.
-    smoke_test_all.sh                 # Cross-language smoke test.
+    smoke_test_all.sh                 # Cross-language smoke test (+ optional interop matrix).
     Dockerfile.<lang>                 # Per-language multi-stage Dockerfile (12 files).
   diagram/
     hello-websocket.svg               # Architecture diagram.
@@ -365,7 +364,7 @@ hello-websocket-<lang>/
   common/                  # Shared codec + protocol types + constants (the "proto" implementation).
   server/                  # WebSocket server entry point + handlers.
   client/                  # WebSocket client entry point + handlers.
-  scripts/                 # build.sh, server_start.sh, client_start.sh (+ .ps1 variants).
+  scripts/                 # build.sh, run-server.sh, run-client.sh (+ .ps1 variants where provided).
   logs/                    # Runtime logs (.gitkeep).
 ```
 
@@ -436,27 +435,37 @@ Each `Dockerfile.<lang>` has stages:
 2. server stage - copies the server artifact, exposes port 9898, sets ENTRYPOINT.
 3. client stage - copies the client artifact, sets ENTRYPOINT (server address via env var WS_SERVER and WS_PORT).
 
-Example (`docker/Dockerfile.java`):
+Actual example (`docker/Dockerfile.java`):
 
 ```dockerfile
-FROM maven:3.9-eclipse-temurin-25 AS build-base
-WORKDIR /app/hello-websocket
-COPY hello-websocket-java/pom.xml /app/hello-websocket/hello-websocket-java/pom.xml
-COPY hello-websocket-java/src /app/hello-websocket/hello-websocket-java/src
-WORKDIR /app/hello-websocket/hello-websocket-java
-RUN mvn clean package -DskipTests -Pserver
-RUN mvn clean package -DskipTests -Pclient
+# hello-websocket-java/pom.xml sets maven.compiler.source/target=17, the
+# bytecode target this module compiles to. Building and running on a newer
+# JDK (25 here) is standard Java forward compatibility (javac --release 17
+# semantics) and is not a version mismatch to "fix" by pinning this image
+# to JDK 17.
+FROM maven:3-eclipse-temurin-25 AS build-base
+COPY docker/settings.xml /root/.m2/settings.xml
+WORKDIR /app
+COPY hello-websocket-java/pom.xml /app/pom.xml
+COPY hello-websocket-java/common /app/common
+COPY hello-websocket-java/server /app/server
+COPY hello-websocket-java/client /app/client
+RUN mvn --batch-mode clean package
+RUN cp target/hello-websocket-java-1.0.0.jar /app/hello-ws.jar
 
 FROM eclipse-temurin:25-jre-alpine AS server
+RUN addgroup -S app && adduser -S -G app app
 WORKDIR /app
-COPY --from=build-base /app/hello-websocket/hello-websocket-java/target/hello-websocket-server.jar /app/
-EXPOSE 9898
-ENTRYPOINT ["java", "-jar", "hello-websocket-server.jar"]
+COPY --from=build-base --chown=app:app /app/hello-ws.jar /app/
+USER app
+ENTRYPOINT ["java", "-jar", "hello-ws.jar"]
 
 FROM eclipse-temurin:25-jre-alpine AS client
+RUN addgroup -S app && adduser -S -G app app
 WORKDIR /app
-COPY --from=build-base /app/hello-websocket/hello-websocket-java/target/hello-websocket-client.jar /app/
-ENTRYPOINT ["java", "-jar", "hello-websocket-client.jar"]
+COPY --from=build-base --chown=app:app /app/hello-ws.jar /app/
+USER app
+ENTRYPOINT ["java", "-cp", "hello-ws.jar", "io.github.hellowebsocket.WsClient"]
 ```
 
 
@@ -488,7 +497,7 @@ networks:
 ### 5.4 Scripts
 
 - `docker/build_image.sh` - mirrors hello-grpc build_image.sh: `--language <lang> --component server|client|both [--all] [--parallel]`.
-- `docker/run_container.sh` - mirrors run_container.sh: `--language <lang> --component server|client [--secure] [--cross]`.
+- `docker/run_container.sh` - mirrors run_container.sh: `--language <lang> --component server|client`.
 - `docker/push_image.sh` - mirrors push_image.sh: push per-language or all images.
 - `docker/smoke_test_all.sh` - cross-language smoke test: start a server, run each client briefly, verify HELLO/BONJOUR exchange and at least one PING/PONG and one RANDOM/HASH round-trip.
 
@@ -499,6 +508,11 @@ networks:
 - `.github/workflows/build-test.yml` - matrix build across all 12 languages; runs unit tests for the codec in each language.
 - `.github/workflows/docker-build-push.yml` - builds and pushes all Docker images on release tags.
 - `.github/dependabot.yml` - dependency updates for Maven, Go mod, Cargo, npm, pub, SPM, Composer, NuGet.
+
+> **Implementation update:** the CI topology now uses reusable per-language
+> workflows, code quality, integration tests, scheduled Docker builds,
+> dependency automation, and auto-rebase. See section 9 for the implemented
+> layout.
 
 Per-language codec unit tests (every language must have these):
 - Encode each message type, decode it back, assert equality.
@@ -517,9 +531,9 @@ Per-language codec unit tests (every language must have these):
 - Remove `hello-websocket-flutter-client/`.
 
 ### Phase 1: Reference implementations (Java + Go + Rust) - establish the pattern
-These three are rewritten first because they already exist and Java/Netty is the most mature. They prove the protocol is implementable.
+These three are rewritten first because they already exist and the Java implementation is the most mature. They prove the protocol is implementable.
 
-- `hello-websocket-java/` (Netty server + client, common codec, codec tests).
+- `hello-websocket-java/` (Java-WebSocket server + client, common codec, codec tests).
 - `hello-websocket-go/` (gorilla server + client, common codec, codec tests).
 - `hello-websocket-rust/` (tokio-tungstenite server + client, common codec, codec tests).
 
@@ -558,3 +572,99 @@ The plan is complete when ALL of the following hold:
 8. **Diagrams**: `diagram/hello-websocket.svg` (architecture) and `diagram/protocol-sequence.svg`.
 9. **Root README.md** updated with the 12-language matrix table, quickstart, and links to each subproject.
 10. **PROTOCOL.md** exists at repo root as the canonical contract.
+
+---
+
+## 9. Engineering Alignment with hello-grpc
+
+**Status: complete (2026-12-24).** This section records the engineering surfaces
+ported from `hello-grpc` after the language implementations were complete. It
+updates the minimal CI sketch in section 6 and the layout in section 3.
+
+### 9.1 CI topology
+
+- `build-test.yml` is now the aggregate workflow. It calls 10 reusable
+  `ws-<language>.yml` workflows (Java/Kotlin and Node.js/TypeScript are paired)
+  that cover all 12 implementations, and it enforces an aggregate summary. It
+  runs on push/PR to `main`, on a daily schedule, and on manual dispatch.
+- Each `ws-<language>.yml` supports `workflow_call`, path-filtered push/PR
+  triggers, and `workflow_dispatch`; it runs the implementation's
+  `scripts/build.sh` with toolchain pins that match the Docker build-base image.
+- `ws-integration-tests.yml` builds all 24 Docker images, runs
+  `docker/smoke_test_all.sh --interop`, uploads logs and the interop JSON, and
+  cleans up containers.
+- `code-quality.yml` aligns the linters and formatters used by the
+  implementations and runs the auto-rebase script test suites.
+- `version-check.yml` runs `scripts/validate-version-pins.rb` daily and on
+  Dockerfile/workflow/AGENTS changes, keeping CI toolchain pins, Docker build
+  images, the Kotlin wrapper, and the documented JVM conventions in sync.
+- `docker-build-push.yml` is reusable and is called by
+  `docker-scheduled-build.yml`; version tags push images, branch builds only
+  validate them.
+- `docker-dependency-validation.yml`, `dependency-review.yml`, and
+  `dependency-health.yml` provide PR and scheduled dependency gates.
+
+### 9.2 Dependency automation
+
+- Dependabot covers every ecosystem plus Docker and GitHub Actions, groups
+  minor/patch updates, labels updates `dependencies`, and targets `main`.
+- `auto-merge.yml` (renamed from `dependabot-auto-merge.yml`) enables squash
+  auto-merge for minor/patch updates and leaves major updates for review.
+- `auto-rebase.yml` plus `.github/auto-rebase-config.yml` and
+  `.github/scripts/*.sh` implement label/author-filtered rebasing with
+  `--force-with-lease`, conflict labeling, retries, and notifications.
+- The four auto-rebase script suites are ported, corrected for the current
+  config-loader behavior, and executed by `code-quality.yml`.
+- `.github/docs/` documents the workflow chain, security measures, and local
+  verification results.
+
+### 9.3 Integration and repository conventions
+
+- `integration-tests/test-interop.sh` implements the full 12 x 12 server/client
+  matrix and writes `interop-results.json`; `docker/smoke_test_all.sh --interop`
+  runs it and keeps logs under `docker/smoke_logs/`.
+- `scripts/kill_port.sh` is available for the shared port 9898.
+- `.gitattributes` normalizes line endings without adopting Git LFS.
+- The README diagrams were rebuilt in hello-grpc's architecture-diagram style:
+  the 12-language logo wall, shared-contract panel, six message-flow panels and
+  engineering strip are generated by `diagram/generate_diagrams.py`; the
+  session sequence diagram uses the same palette and typography.
+- Kotlin now ships the Gradle wrapper (8.14, matching the Docker build image),
+  and every implementation has a tracked `logs/.gitkeep` directory.
+- Java/Kotlin CI pins follow the authoritative JDK table in `AGENTS.md`: Java
+  builds on JDK 25 with bytecode target 17; Kotlin builds on JDK 21 with target
+  21.
+
+### 9.4 Deliberate exclusions
+
+The following hello-grpc workflows and scenarios are not ported because they do
+not apply to this project's scope:
+
+- TLS/mTLS, proxy, Kubernetes, Helm, mesh, and tracing scenarios.
+- `proto/`, `proto-gateway/`, benchmark, and protoc tooling.
+- Flutter/Tauri/Electron/Dioxus app workflows and app-SDK version tracking.
+- TLS certificate assets and deployment manifests.
+
+WebSocket servers remain plain `ws://` by design; see the Security Scope in
+`README.md`.
+
+### 9.5 Verification
+
+Local verification recorded in `.github/docs/integration-verification.md`:
+
+- Auto-rebase suites: 28/28, 24/24, 15/15, and all integration tests passing.
+- Dependency automation validator: 13 update targets, 12 Dockerfiles.
+- Version pin validator: Dockerfiles, CI workflows, Kotlin wrapper, and
+  AGENTS.md all agree; `actionlint` passes on every workflow.
+- Python sources formatted with black/isort and lint-clean; Go `gofmt`/`go vet`,
+  Rust `fmt`/`clippy`, C# `dotnet format`, Dart `analyze`/`format`, and PHP
+  syntax checks pass locally.
+- All 12 language build/test flows pass locally: Java (Maven, JDK 25), Kotlin
+  (Gradle wrapper 8.14 on JDK 21), Go, Rust, Python, Node.js, TypeScript, C#,
+  Dart (16 codec tests), C++ (`ctest` test_codec), PHP (26 tests), and Swift
+  (24 tests).
+- C++ now runs `ctest` and Dart now runs `dart test common/codec_test.dart` from
+  their `scripts/build.sh`, closing two test-execution gaps in the old CI.
+- The Rust lockfile was regenerated after duplicate package entries were found;
+  `cargo test --release` and `cargo clippy -D warnings` pass. The older lockfile
+  failed to parse on current Cargo, which would have broken the Rust CI job.

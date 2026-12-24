@@ -97,6 +97,8 @@ obj/
 *.log
 logs/
 log/
+!hello-websocket-*/logs/
+!hello-websocket-*/logs/.gitkeep
 
 # Environment
 .env
@@ -202,3 +204,6 @@ hello-websocket-python/ws_env
 arthas-output
 dependency-reduced-pom.xml
 .local/
+
+# The Gradle wrapper jar is source, not a build artifact.
+!hello-websocket-kotlin/gradle/wrapper/gradle-wrapper.jar

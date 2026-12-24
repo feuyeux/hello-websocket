@@ -11,6 +11,7 @@ import uuid
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import websockets
+
 from common.codec import *
 
 
@@ -56,11 +57,11 @@ async def handle_client(websocket):
                 os_name=platform.system(),
                 os_version=platform.version(),
                 os_release=platform.release(),
-                os_architecture=platform.machine())
+                os_architecture=platform.machine(),
+            )
             await send_msg(kr.encode())
 
     async def timeout_task():
-        nonlocal last_pong_ts
         while True:
             await asyncio.sleep(5)
             if now_ms() - last_pong_ts > int(SESSION_TIMEOUT * 1000):
@@ -68,7 +69,10 @@ async def handle_client(websocket):
                 await websocket.close()
                 return
 
-    tasks = [asyncio.create_task(t()) for t in [ping_task, time_task, kiss_task, timeout_task]]
+    tasks = [
+        asyncio.create_task(t())
+        for t in [ping_task, time_task, kiss_task, timeout_task]
+    ]
 
     try:
         async for raw in websocket:
@@ -92,21 +96,38 @@ async def handle_client(websocket):
 
             if msg.type == MSG_HELLO:
                 client_language = msg.hello.client_language
-                log("ws-server", f"HELLO from {client_language}, session={session_id}, time={now_ms()}")
+                log(
+                    "ws-server",
+                    f"HELLO from {client_language}, session={session_id}, time={now_ms()}",
+                )
                 bonjour = Bonjour(server_language=SERVER_LANG)
                 await send_msg(bonjour.encode())
 
             elif msg.type == MSG_ECHO_REQUEST:
                 req = msg.echo_req
-                log("ws-server", f"ECHO_REQUEST id={req.id} meta={req.meta} data={req.data}")
-                result = EchoResult(idx=now_ms(), type=0, kv={
-                    "id": str(req.id), "idx": req.data, "data": req.data, "meta": client_language})
+                log(
+                    "ws-server",
+                    f"ECHO_REQUEST id={req.id} meta={req.meta} data={req.data}",
+                )
+                result = EchoResult(
+                    idx=now_ms(),
+                    type=0,
+                    kv={
+                        "id": str(req.id),
+                        "idx": req.data,
+                        "data": req.data,
+                        "meta": client_language,
+                    },
+                )
                 resp = EchoResponse(status=200, results=[result])
                 await send_msg(resp.encode())
 
             elif msg.type == MSG_KISS_RESPONSE:
                 kr = msg.kiss_resp
-                log("ws-server", f"KISS_RESPONSE lang={kr.language} enc={kr.encoding} tz={kr.time_zone}")
+                log(
+                    "ws-server",
+                    f"KISS_RESPONSE lang={kr.language} enc={kr.encoding} tz={kr.time_zone}",
+                )
 
             elif msg.type == MSG_PONG:
                 last_pong_ts = now_ms()
@@ -129,7 +150,9 @@ async def handle_client(websocket):
 
             else:
                 log("ws-server", f"Unknown message type: 0x{msg.type:02x}")
-                err = ErrorMsg(code=ERR_UNKNOWN_MSG_TYPE, message=f"unknown type 0x{msg.type:02x}")
+                err = ErrorMsg(
+                    code=ERR_UNKNOWN_MSG_TYPE, message=f"unknown type 0x{msg.type:02x}"
+                )
                 await send_msg(err.encode())
 
     except websockets.exceptions.ConnectionClosed:

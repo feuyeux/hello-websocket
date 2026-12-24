@@ -1,0 +1,47 @@
+name: WebSocket Dart
+
+on:
+  workflow_call:
+  push:
+    branches: [main]
+    paths:
+      - "hello-websocket-dart/**"
+      - "tests/protocol-vectors.json"
+      - "PROTOCOL.md"
+      - ".github/workflows/ws-dart.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "hello-websocket-dart/**"
+      - "tests/protocol-vectors.json"
+      - "PROTOCOL.md"
+      - ".github/workflows/ws-dart.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  dart-build-test:
+    name: Dart Build & Test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Dart
+        uses: dart-lang/setup-dart@v1
+        with:
+          sdk: "3.12.2"
+
+      - name: Build and test
+        run: ./hello-websocket-dart/scripts/build.sh
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: dart-artifacts
+          path: |
+            hello-websocket-dart/build/ws_server
+            hello-websocket-dart/build/ws_client
+          retention-days: 7

@@ -1,0 +1,64 @@
+name: WebSocket Integration Tests
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "hello-websocket-*/**"
+      - "docker/**"
+      - "tests/**"
+      - "integration-tests/**"
+      - "PROTOCOL.md"
+      - ".github/workflows/ws-integration-tests.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "hello-websocket-*/**"
+      - "docker/**"
+      - "tests/**"
+      - "integration-tests/**"
+      - "PROTOCOL.md"
+      - ".github/workflows/ws-integration-tests.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ws-integration-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  smoke-and-interop:
+    name: Same-server smoke and cross-language interop
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build all server and client images
+        working-directory: docker
+        run: ./build_image.sh --all --batch-size 3
+
+      - name: Run smoke and interop tests
+        working-directory: docker
+        run: ./smoke_test_all.sh --interop
+
+      - name: Upload logs and interop matrix
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: websocket-integration-results
+          path: docker/smoke_logs/
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Cleanup containers
+        if: always()
+        run: |
+          docker ps -aq --filter 'name=ws-smoke-' | xargs -r docker rm -f
+          docker ps -aq --filter 'name=ws_interop_' | xargs -r docker rm -f

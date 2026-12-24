@@ -54,12 +54,15 @@ Codec unit tests in every language additionally cover:
 
 | Capability | Verified by |
 |:-----------|:------------|
-| Build | `.github/workflows/build-test.yml` — matrix build across all 12 languages |
-| Codec tests | Per-language unit test suites run in `build-test.yml` |
-| Docker | `docker/Dockerfile.<lang>` multi-stage builds; `.github/workflows/docker-build-push.yml` |
+| Build | `.github/workflows/build-test.yml` aggregate workflow calling the 10 reusable `ws-*.yml` workflows |
+| Codec tests | Per-language unit test suites run by each `ws-*.yml` workflow through `scripts/build.sh` |
+| Docker | `docker/Dockerfile.<lang>` multi-stage builds; `docker-build-push.yml`, `docker-dependency-validation.yml`, and the scheduled `docker-scheduled-build.yml` |
 | Compose | `docker/docker-compose.yml` (all-up) and `docker/docker-compose.<lang>.yml` |
 | Cross-language smoke | `docker/smoke_test_all.sh` — boots a server and runs clients against it, verifying HELLO/BONJOUR and PING/PONG |
-| Dependency health | Dependabot, `dependency-review.yml`, `dependency-health.yml`, guarded auto-merge — see [DEPENDENCY_AUTOMATION.md](DEPENDENCY_AUTOMATION.md) |
+| Full interop matrix | `integration-tests/test-interop.sh` (12 × 12) via `docker/smoke_test_all.sh --interop` and `ws-integration-tests.yml` |
+| Code quality | `code-quality.yml` — language formatters/linters plus the auto-rebase script test suites |
+| Version pins | `version-check.yml` + `scripts/validate-version-pins.rb` — Dockerfiles, CI workflows, Kotlin wrapper, and AGENTS.md agree |
+| Dependency health | Dependabot, `dependency-review.yml`, `dependency-health.yml`, `auto-merge.yml`, `auto-rebase.yml` — see [DEPENDENCY_AUTOMATION.md](DEPENDENCY_AUTOMATION.md) and [.github/docs/workflow-integration.md](../.github/docs/workflow-integration.md) |
 
 ## Intentionally Out of Scope
 

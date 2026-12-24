@@ -1,0 +1,42 @@
+name: WebSocket Python
+
+on:
+  workflow_call:
+  push:
+    branches: [main]
+    paths:
+      - "hello-websocket-python/**"
+      - "tests/protocol-vectors.json"
+      - "PROTOCOL.md"
+      - ".github/workflows/ws-python.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "hello-websocket-python/**"
+      - "tests/protocol-vectors.json"
+      - "PROTOCOL.md"
+      - ".github/workflows/ws-python.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  python-build-test:
+    name: Python Build & Test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+          cache: pip
+          cache-dependency-path: |
+            hello-websocket-python/requirements.txt
+            hello-websocket-python/requirements-dev.txt
+
+      - name: Build and test
+        run: ./hello-websocket-python/scripts/build.sh

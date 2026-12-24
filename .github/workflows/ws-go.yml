@@ -1,0 +1,39 @@
+name: WebSocket Go
+
+on:
+  workflow_call:
+  push:
+    branches: [main]
+    paths:
+      - "hello-websocket-go/**"
+      - "tests/protocol-vectors.json"
+      - "PROTOCOL.md"
+      - ".github/workflows/ws-go.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "hello-websocket-go/**"
+      - "tests/protocol-vectors.json"
+      - "PROTOCOL.md"
+      - ".github/workflows/ws-go.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  go-build-test:
+    name: Go Build & Test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: "1.26.x"
+          cache-dependency-path: hello-websocket-go/go.sum
+
+      - name: Build and test
+        run: ./hello-websocket-go/scripts/build.sh

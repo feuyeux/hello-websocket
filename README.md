@@ -15,6 +15,8 @@
 [![GitHub issues](https://img.shields.io/github/issues/feuyeux/hello-websocket)](https://github.com/feuyeux/hello-websocket/issues)
 [![GitHub license](https://img.shields.io/github/license/feuyeux/hello-websocket)](https://github.com/feuyeux/hello-websocket/blob/main/LICENSE)
 [![Build & Test](https://github.com/feuyeux/hello-websocket/actions/workflows/build-test.yml/badge.svg)](https://github.com/feuyeux/hello-websocket/actions/workflows/build-test.yml)
+[![Code Quality](https://github.com/feuyeux/hello-websocket/actions/workflows/code-quality.yml/badge.svg)](https://github.com/feuyeux/hello-websocket/actions/workflows/code-quality.yml)
+[![Integration Tests](https://github.com/feuyeux/hello-websocket/actions/workflows/ws-integration-tests.yml/badge.svg)](https://github.com/feuyeux/hello-websocket/actions/workflows/ws-integration-tests.yml)
 
 This repository demonstrates comparable WebSocket implementations across 12 programming languages, with Docker, docker-compose orchestration, shared protocol test vectors, and a fully automated dependency pipeline. It is a learning and interoperability repository rather than a drop-in production platform.
 
@@ -37,9 +39,12 @@ Each implementation ships **both a server and a client**, covers the same 13 mes
 | 11  | [Swift](hello-websocket-swift)  | **[dependency-free socket / RFC 6455 layer](https://datatracker.ietf.org/doc/html/rfc6455)**               | [SwiftPM](https://www.swift.org/package-manager/) | [Xcode](https://developer.apple.com/xcode/)      |
 | 12  | [PHP](hello-websocket-php)      | **[Ratchet](http://socketo.me/) server + [Pawl](https://github.com/ratchetphp/Pawl) client**               | [Composer](https://getcomposer.org/)              | [PhpStorm](https://www.jetbrains.com/phpstorm/)  |
 
-## Architecture & Protocol
+## WebSocket Architecture & Communication Patterns
 
 ![WebSocket Architecture Diagram](diagram/hello-websocket.svg)
+
+*The architecture diagram mirrors hello-grpc's layout: shared contract, 12-language
+logo wall, and six message-flow panels. Source: [diagram/generate_diagrams.py](diagram/generate_diagrams.py).*
 
 ### Message Flows
 
@@ -71,7 +76,10 @@ time notification, OS/locale exchange, random-number hashing, disconnect,
 and typed errors. Frames are limited to 1 MiB. The canonical contract,
 including a byte-level worked example, is [PROTOCOL.md](PROTOCOL.md).
 
-![Protocol Sequence Diagram](diagram/protocol-sequence.svg)
+![WebSocket Protocol Sequence Diagram](diagram/protocol-sequence.svg)
+
+*The full session timeline: handshake, echo, heartbeat, time push, random/hash,
+kiss/locale, disconnect, and the 60 s session timeout.*
 
 ## Feature Parity Matrix
 
@@ -113,16 +121,25 @@ Each language directory contains `scripts/build.sh`. Examples:
 ./hello-websocket-rust/scripts/build.sh
 ```
 
-The CI workflow builds and tests every implementation. Codec tests cover the
+The CI workflow builds and tests every implementation. [`build-test.yml`](.github/workflows/build-test.yml)
+is the aggregate workflow; each language is built by a reusable `ws-<language>.yml`
+workflow that calls its own `scripts/build.sh`. [`code-quality.yml`](.github/workflows/code-quality.yml)
+runs formatters, linters, and the auto-rebase script tests. Codec tests cover the
 worked example, all message types, malformed frames, signed integer boundaries,
 and multilingual UTF-8. Canonical vectors are shared across all 12 languages
 via [tests/protocol-vectors.json](tests/protocol-vectors.json), with
 [tests/reference_client.py](tests/reference_client.py) as the reference peer.
-Docker smoke tests verify HELLO/BONJOUR and PING/PONG across languages.
+
+[`ws-integration-tests.yml`](.github/workflows/ws-integration-tests.yml) builds all 24
+Docker images and runs `docker/smoke_test_all.sh --interop`, which verifies
+HELLO/BONJOUR and PING/PONG across languages, then exercises every server × client
+combination through [integration-tests/test-interop.sh](integration-tests/test-interop.sh).
+The resulting logs and JSON matrix are uploaded as workflow artifacts.
 
 Dependency updates are managed across all ecosystems by Dependabot, dependency
-review, OSV scanning, and guarded auto-merge. See
-[docs/DEPENDENCY_AUTOMATION.md](docs/DEPENDENCY_AUTOMATION.md).
+review, OSV scanning, guarded auto-merge, and automatic PR rebasing. The workflow
+chain is documented in [.github/docs/workflow-integration.md](.github/docs/workflow-integration.md);
+the operating runbook is [docs/DEPENDENCY_AUTOMATION.md](docs/DEPENDENCY_AUTOMATION.md).
 
 ## Run Locally
 
@@ -145,13 +162,33 @@ cd docker
 ./run_container.sh --language java --component server
 ./run_container.sh --language go --component client
 ./smoke_test_all.sh --server java
+./smoke_test_all.sh --interop        # also run the full 12 x 12 matrix
 ```
 
 Per-language multi-stage Dockerfiles (`Dockerfile.<lang>`) build
 `feuyeux/ws_server_<lang>` and `feuyeux/ws_client_<lang>` images, and
 `docker-compose.yml` plus 12 per-language `docker-compose.<lang>.yml` files
 provide one-command orchestration. Set `IMAGE_TAG` to build, run, or push a
-tag other than `1.0.0`.
+tag other than `1.0.0`. Docker CI is covered by
+[`docker-dependency-validation.yml`](.github/workflows/docker-dependency-validation.yml),
+[`docker-build-push.yml`](.github/workflows/docker-build-push.yml), and the weekly
+[`docker-scheduled-build.yml`](.github/workflows/docker-scheduled-build.yml).
+
+## Engineering Automation
+
+The engineering workflow mirrors [hello-grpc](https://github.com/feuyeux/hello-grpc):
+
+- 10 reusable language workflows covering all 12 implementations, plus an aggregate
+  `Build & Test` workflow with a daily full-matrix run.
+- Code quality checks, runtime version-pin validation, dependency review, weekly
+  OSV scanning, guarded auto-merge, and automatic rebasing of dependency PRs.
+- Docker dependency validation, tag-triggered image publishing, and a scheduled
+  weekly image build.
+- A Docker-based cross-language integration workflow with the complete 12 × 12
+  interoperability matrix.
+
+See [PLAN.md](PLAN.md#9-engineering-alignment-with-hello-grpc) for the exact
+alignment scope and the deliberate WebSocket-specific exclusions.
 
 ## Security Scope
 
@@ -170,10 +207,9 @@ connections/messages, and run containers with an appropriate non-root policy.
 [![Commit activity](https://img.shields.io/github/commit-activity/m/feuyeux/hello-websocket)](https://github.com/feuyeux/hello-websocket/graphs/commit-activity)
 [![Contributors](https://img.shields.io/github/contributors/feuyeux/hello-websocket)](https://github.com/feuyeux/hello-websocket/graphs/contributors)
 
-Star history: [star-history.com/#feuyeux/hello-websocket](https://star-history.com/#feuyeux/hello-websocket&Date).
-The live embed was removed because GitHub now restricts the stargazer timeline API
-to repository collaborators, so third-party star charts cannot render without an
-owner-supplied token ([details](https://www.star-history.com/blog/github-stargazer-api-restriction)).
+### Star History
+
+[![Star History Chart](https://api.star-history.com/svg?repos=feuyeux/hello-websocket&type=Date)](https://star-history.com/#feuyeux/hello-websocket&Date)
 
 ## License
 

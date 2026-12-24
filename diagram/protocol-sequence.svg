@@ -1,86 +1,88 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 700" font-family="monospace" font-size="12">
-  <rect width="800" height="700" fill="#ffffff"/>
-
-  <!-- Title -->
-  <text x="400" y="30" text-anchor="middle" font-size="18" font-weight="bold">Hello WebSocket — Protocol Sequence</text>
-
-  <!-- Lifelines -->
-  <line x1="200" y1="70" x2="200" y2="680" stroke="#999" stroke-width="1" stroke-dasharray="4,4"/>
-  <line x1="600" y1="70" x2="600" y2="680" stroke="#999" stroke-width="1" stroke-dasharray="4,4"/>
-
-  <!-- Participant labels -->
-  <rect x="150" y="50" width="100" height="30" rx="5" fill="#e3f2fd" stroke="#1976d2" stroke-width="1.5"/>
-  <text x="200" y="70" text-anchor="middle" font-weight="bold">Client</text>
-
-  <rect x="550" y="50" width="100" height="30" rx="5" fill="#e3f2fd" stroke="#1976d2" stroke-width="1.5"/>
-  <text x="600" y="70" text-anchor="middle" font-weight="bold">Server</text>
-
-  <!-- 1. Connect -->
-  <line x1="200" y1="100" x2="595" y2="100" stroke="#333" stroke-width="1.5" marker-end="url(#arrow)"/>
-  <text x="400" y="95" text-anchor="middle" font-size="11">connect (userId header)</text>
-  <text x="610" y="115" font-size="10" fill="#888">session+ [userId]</text>
-
-  <!-- 2. HELLO / BONJOUR -->
-  <line x1="205" y1="140" x2="595" y2="140" stroke="#4caf50" stroke-width="1.5" marker-end="url(#arrow)"/>
-  <text x="400" y="135" text-anchor="middle" font-size="11" fill="#2e7d32">HELLO (client_language)</text>
-
-  <line x1="595" y1="165" x2="205" y2="165" stroke="#4caf50" stroke-width="1.5" marker-end="url(#arrow)"/>
-  <text x="400" y="160" text-anchor="middle" font-size="11" fill="#2e7d32">BONJOUR (server_language)</text>
-
-  <!-- 3. ECHO (Unary) -->
-  <line x1="205" y1="200" x2="595" y2="200" stroke="#ff9800" stroke-width="1.5" marker-end="url(#arrow)"/>
-  <text x="400" y="195" text-anchor="middle" font-size="11" fill="#e65100">ECHO_REQUEST (id, meta, data)</text>
-
-  <line x1="595" y1="225" x2="205" y2="225" stroke="#ff9800" stroke-width="1.5" marker-end="url(#arrow)"/>
-  <text x="400" y="220" text-anchor="middle" font-size="11" fill="#e65100">ECHO_RESPONSE (status, results[])</text>
-
-  <!-- 4. PING / PONG (loop every 1s) -->
-  <rect x="350" y="245" width="100" height="80" rx="5" fill="none" stroke="#9c27b0" stroke-width="1.5" stroke-dasharray="3,3"/>
-  <text x="400" y="260" text-anchor="middle" font-size="10" fill="#6a1b9a">every 1s</text>
-  <line x1="595" y1="275" x2="205" y2="275" stroke="#9c27b0" stroke-width="1.5" marker-end="url(#arrow)"/>
-  <text x="400" y="270" text-anchor="middle" font-size="11" fill="#6a1b9a">PING (timestamp_ms)</text>
-
-  <line x1="205" y1="300" x2="595" y2="300" stroke="#9c27b0" stroke-width="1.5" marker-end="url(#arrow)"/>
-  <text x="400" y="295" text-anchor="middle" font-size="11" fill="#6a1b9a">PONG (timestamp_ms)</text>
-
-  <!-- 5. TIME_NOTIFICATION (every 5s) -->
-  <rect x="340" y="340" width="120" height="35" rx="5" fill="none" stroke="#00bcd4" stroke-width="1.5" stroke-dasharray="3,3"/>
-  <text x="400" y="355" text-anchor="middle" font-size="10" fill="#00838f">every 5s</text>
-  <line x1="595" y1="370" x2="205" y2="370" stroke="#00bcd4" stroke-width="1.5" marker-end="url(#arrow)"/>
-  <text x="400" y="365" text-anchor="middle" font-size="11" fill="#00838f">TIME_NOTIFICATION (ts, iso8601)</text>
-
-  <!-- 6. RANDOM / HASH (every 5s) -->
-  <rect x="340" y="395" width="120" height="55" rx="5" fill="none" stroke="#f44336" stroke-width="1.5" stroke-dasharray="3,3"/>
-  <text x="400" y="410" text-anchor="middle" font-size="10" fill="#c62828">every 5s</text>
-  <line x1="205" y1="425" x2="595" y2="425" stroke="#f44336" stroke-width="1.5" marker-end="url(#arrow)"/>
-  <text x="400" y="420" text-anchor="middle" font-size="11" fill="#c62828">RANDOM_NUMBER (id, number)</text>
-
-  <line x1="595" y1="445" x2="205" y2="445" stroke="#f44336" stroke-width="1.5" marker-end="url(#arrow)"/>
-  <text x="400" y="440" text-anchor="middle" font-size="11" fill="#c62828">HASH_RESPONSE (id, hash_hex)</text>
-
-  <!-- 7. KISS (every 5s) -->
-  <rect x="340" y="465" width="120" height="55" rx="5" fill="none" stroke="#795548" stroke-width="1.5" stroke-dasharray="3,3"/>
-  <text x="400" y="480" text-anchor="middle" font-size="10" fill="#4e342e">every 5s</text>
-  <line x1="595" y1="495" x2="205" y2="495" stroke="#795548" stroke-width="1.5" marker-end="url(#arrow)"/>
-  <text x="400" y="490" text-anchor="middle" font-size="11" fill="#4e342e">KISS_REQUEST (os info)</text>
-
-  <line x1="205" y1="515" x2="595" y2="515" stroke="#795548" stroke-width="1.5" marker-end="url(#arrow)"/>
-  <text x="400" y="510" text-anchor="middle" font-size="11" fill="#4e342e">KISS_RESPONSE (locale)</text>
-
-  <!-- 8. DISCONNECT -->
-  <line x1="205" y1="560" x2="595" y2="560" stroke="#333" stroke-width="1.5" marker-end="url(#arrow)"/>
-  <text x="400" y="555" text-anchor="middle" font-size="11">DISCONNECT (reason)</text>
-  <text x="610" y="575" font-size="10" fill="#888">session- [userId]</text>
-
-  <!-- Timeout note -->
-  <rect x="350" y="600" width="250" height="50" rx="5" fill="#fff3e0" stroke="#ff9800" stroke-width="1"/>
-  <text x="475" y="620" text-anchor="middle" font-size="10" fill="#e65100">Session timeout: 60s without PONG</text>
-  <text x="475" y="635" text-anchor="middle" font-size="10" fill="#e65100">→ session removed, connection closed</text>
-
-  <!-- Arrow marker -->
-  <defs>
-    <marker id="arrow" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto">
-      <polygon points="0 0, 10 3.5, 0 7" fill="currentColor"/>
-    </marker>
-  </defs>
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1400" height="950" viewBox="0 0 1400 950">
+<title>Hello WebSocket — Protocol Sequence</title>
+<desc>Sequence of one hello-websocket session: connect, HELLO/BONJOUR, echo, heartbeat, time notification, random number hashing, kiss/locale exchange, disconnect, and timeout.</desc>
+<defs>
+<marker id="arrow_dark" viewBox="0 0 8 8" refX="7.2" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#333333"/></marker>
+<marker id="arrow_blue" viewBox="0 0 8 8" refX="7.2" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1f6fb2"/></marker>
+<marker id="arrow_orange" viewBox="0 0 8 8" refX="7.2" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#d79b00"/></marker>
+<marker id="arrow_green" viewBox="0 0 8 8" refX="7.2" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#2e7d32"/></marker>
+<marker id="arrow_purple" viewBox="0 0 8 8" refX="7.2" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#6a3fa0"/></marker>
+<marker id="arrow_cyan" viewBox="0 0 8 8" refX="7.2" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#0e7c86"/></marker>
+<marker id="arrow_red" viewBox="0 0 8 8" refX="7.2" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#b03a2e"/></marker>
+<marker id="arrow_gray" viewBox="0 0 8 8" refX="7.2" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#455a64"/></marker>
+<pattern id="hatch_orange" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="10" height="10" fill="#fffaf2"/><line x1="0" y1="0" x2="0" y2="10" stroke="#f5e1c0" stroke-width="2"/></pattern>
+<pattern id="hatch_green" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="10" height="10" fill="#fbfefb"/><line x1="0" y1="0" x2="0" y2="10" stroke="#d9ecd9" stroke-width="2"/></pattern>
+<filter id="soft_shadow" x="-10%" y="-10%" width="120%" height="130%"><feDropShadow dx="0" dy="2" stdDeviation="2.5" flood-color="#000000" flood-opacity="0.12"/></filter>
+</defs>
+<rect x="0" y="0" width="1400" height="950" rx="0" fill="#ffffff" stroke="none" stroke-width="1.2"/>
+<rect x="0.75" y="0.75" width="1398.5" height="948.5" rx="0" fill="none" stroke="#222222" stroke-width="1.5"/>
+<text x="40" y="58" font-family="'Courier New', Courier, monospace" font-size="29" fill="#c9302c" font-weight="bold" text-anchor="start">Hello WebSocket — Protocol Sequence</text>
+<text x="40" y="82" font-family="Arial, Helvetica, sans-serif" font-size="12.5" fill="#5b6570" font-weight="normal" text-anchor="start">Canonical endpoint ws://&lt;host&gt;:9898/ws · one protocol frame per binary WebSocket message · max 1 MiB</text>
+<rect x="960" y="30" width="14" height="10" rx="2" fill="#1f6fb2" stroke="#1f6fb2" stroke-width="0.5"/>
+<text x="980" y="40" font-family="Arial, Helvetica, sans-serif" font-size="10.5" fill="#333333" font-weight="normal" text-anchor="start">Handshake</text>
+<rect x="1100" y="30" width="14" height="10" rx="2" fill="#b26a00" stroke="#b26a00" stroke-width="0.5"/>
+<text x="1120" y="40" font-family="Arial, Helvetica, sans-serif" font-size="10.5" fill="#333333" font-weight="normal" text-anchor="start">Echo</text>
+<rect x="1240" y="30" width="14" height="10" rx="2" fill="#6a3fa0" stroke="#6a3fa0" stroke-width="0.5"/>
+<text x="1260" y="40" font-family="Arial, Helvetica, sans-serif" font-size="10.5" fill="#333333" font-weight="normal" text-anchor="start">Heartbeat</text>
+<rect x="960" y="54" width="14" height="10" rx="2" fill="#0e7c86" stroke="#0e7c86" stroke-width="0.5"/>
+<text x="980" y="64" font-family="Arial, Helvetica, sans-serif" font-size="10.5" fill="#333333" font-weight="normal" text-anchor="start">Time</text>
+<rect x="1100" y="54" width="14" height="10" rx="2" fill="#b03a2e" stroke="#b03a2e" stroke-width="0.5"/>
+<text x="1120" y="64" font-family="Arial, Helvetica, sans-serif" font-size="10.5" fill="#333333" font-weight="normal" text-anchor="start">Random/Hash</text>
+<rect x="1240" y="54" width="14" height="10" rx="2" fill="#2e7d32" stroke="#2e7d32" stroke-width="0.5"/>
+<text x="1260" y="64" font-family="Arial, Helvetica, sans-serif" font-size="10.5" fill="#333333" font-weight="normal" text-anchor="start">Kiss</text>
+<line x1="250" y1="152" x2="250" y2="854" stroke="#a0a7ad" stroke-width="1.3" stroke-dasharray="4 5"/>
+<line x1="1140" y1="152" x2="1140" y2="854" stroke="#a0a7ad" stroke-width="1.3" stroke-dasharray="4 5"/>
+<rect x="180" y="112" width="140" height="40" rx="6" fill="#eaf3fb" stroke="#1f6fb2" stroke-width="1.3"/>
+<text x="250" y="138" font-family="Arial, Helvetica, sans-serif" font-size="15" fill="#1a1a1a" font-weight="bold" text-anchor="middle">Client</text>
+<rect x="1070" y="112" width="140" height="40" rx="6" fill="#eaf3fb" stroke="#1f6fb2" stroke-width="1.3"/>
+<text x="1140" y="138" font-family="Arial, Helvetica, sans-serif" font-size="15" fill="#1a1a1a" font-weight="bold" text-anchor="middle">Server</text>
+<rect x="30" y="182" width="132" height="28" rx="4" fill="#eef2f4" stroke="#455a64" stroke-width="1.15"/>
+<text x="96.0" y="200.032" font-family="Arial, Helvetica, sans-serif" font-size="11.2" fill="#455a64" font-weight="600" text-anchor="middle">Connect</text>
+<rect x="30" y="238" width="132" height="28" rx="4" fill="#eaf3fb" stroke="#1f6fb2" stroke-width="1.15"/>
+<text x="96.0" y="256.032" font-family="Arial, Helvetica, sans-serif" font-size="11.2" fill="#1f6fb2" font-weight="600" text-anchor="middle">Handshake</text>
+<rect x="30" y="318" width="132" height="28" rx="4" fill="#fff4e2" stroke="#b26a00" stroke-width="1.15"/>
+<text x="96.0" y="336.032" font-family="Arial, Helvetica, sans-serif" font-size="11.2" fill="#b26a00" font-weight="600" text-anchor="middle">Echo</text>
+<rect x="30" y="402" width="132" height="28" rx="4" fill="#f3eefb" stroke="#6a3fa0" stroke-width="1.15"/>
+<text x="96.0" y="420.032" font-family="Arial, Helvetica, sans-serif" font-size="11.2" fill="#6a3fa0" font-weight="600" text-anchor="middle">Heartbeat</text>
+<rect x="30" y="468" width="132" height="28" rx="4" fill="#e8f7f8" stroke="#0e7c86" stroke-width="1.15"/>
+<text x="96.0" y="486.032" font-family="Arial, Helvetica, sans-serif" font-size="11.2" fill="#0e7c86" font-weight="600" text-anchor="middle">Time push</text>
+<rect x="30" y="534" width="132" height="28" rx="4" fill="#fdecea" stroke="#b03a2e" stroke-width="1.15"/>
+<text x="96.0" y="552.032" font-family="Arial, Helvetica, sans-serif" font-size="11.2" fill="#b03a2e" font-weight="600" text-anchor="middle">Random / Hash</text>
+<rect x="30" y="618" width="132" height="28" rx="4" fill="#edf7ee" stroke="#2e7d32" stroke-width="1.15"/>
+<text x="96.0" y="636.032" font-family="Arial, Helvetica, sans-serif" font-size="11.2" fill="#2e7d32" font-weight="600" text-anchor="middle">Kiss</text>
+<rect x="30" y="684" width="132" height="28" rx="4" fill="#eef2f4" stroke="#455a64" stroke-width="1.15"/>
+<text x="96.0" y="702.032" font-family="Arial, Helvetica, sans-serif" font-size="11.2" fill="#455a64" font-weight="600" text-anchor="middle">Disconnect</text>
+<line x1="254" y1="198" x2="1136" y2="198" stroke="#455a64" stroke-width="1.8" marker-end="url(#arrow_gray)"/>
+<text x="700" y="190" font-family="'Courier New', Courier, monospace" font-size="13" fill="#1a1a1a" font-weight="bold" text-anchor="middle">connect (HTTP Upgrade, userId header)</text>
+<text x="1154" y="190" font-family="Arial, Helvetica, sans-serif" font-size="10.2" fill="#6b6b6b" font-weight="normal" text-anchor="start">101 Switching Protocols · session+[userId]</text>
+<line x1="254" y1="240" x2="1136" y2="240" stroke="#1f6fb2" stroke-width="1.8" marker-end="url(#arrow_blue)"/>
+<text x="700" y="232" font-family="'Courier New', Courier, monospace" font-size="13" fill="#1a1a1a" font-weight="bold" text-anchor="middle">HELLO (client_language)</text>
+<line x1="1136" y1="278" x2="254" y2="278" stroke="#1f6fb2" stroke-width="1.8" marker-end="url(#arrow_blue)"/>
+<text x="700" y="270" font-family="'Courier New', Courier, monospace" font-size="13" fill="#1a1a1a" font-weight="bold" text-anchor="middle">BONJOUR (server_language)</text>
+<line x1="254" y1="320" x2="1136" y2="320" stroke="#b26a00" stroke-width="1.8" marker-end="url(#arrow_orange)"/>
+<text x="700" y="312" font-family="'Courier New', Courier, monospace" font-size="13" fill="#1a1a1a" font-weight="bold" text-anchor="middle">ECHO_REQUEST (id, meta, data)</text>
+<line x1="1136" y1="356" x2="254" y2="356" stroke="#b26a00" stroke-width="1.8" marker-end="url(#arrow_orange)"/>
+<text x="700" y="348" font-family="'Courier New', Courier, monospace" font-size="13" fill="#1a1a1a" font-weight="bold" text-anchor="middle">ECHO_RESPONSE (status, results[])</text>
+<line x1="1136" y1="404" x2="254" y2="404" stroke="#6a3fa0" stroke-width="1.8" marker-end="url(#arrow_purple)"/>
+<text x="700" y="396" font-family="'Courier New', Courier, monospace" font-size="13" fill="#1a1a1a" font-weight="bold" text-anchor="middle">PING (timestamp_ms)<tspan fill="#5b6570" font-weight="normal" font-size="11">   ·   every 1 s</tspan></text>
+<line x1="254" y1="440" x2="1136" y2="440" stroke="#6a3fa0" stroke-width="1.8" marker-end="url(#arrow_purple)"/>
+<text x="700" y="432" font-family="'Courier New', Courier, monospace" font-size="13" fill="#1a1a1a" font-weight="bold" text-anchor="middle">PONG (timestamp_ms)<tspan fill="#5b6570" font-weight="normal" font-size="11">   ·   echoes timestamp</tspan></text>
+<line x1="1136" y1="486" x2="254" y2="486" stroke="#0e7c86" stroke-width="1.8" marker-end="url(#arrow_cyan)"/>
+<text x="700" y="478" font-family="'Courier New', Courier, monospace" font-size="13" fill="#1a1a1a" font-weight="bold" text-anchor="middle">TIME_NOTIFICATION (timestamp_ms, iso8601)<tspan fill="#5b6570" font-weight="normal" font-size="11">   ·   every 5 s</tspan></text>
+<line x1="254" y1="536" x2="1136" y2="536" stroke="#b03a2e" stroke-width="1.8" marker-end="url(#arrow_red)"/>
+<text x="700" y="528" font-family="'Courier New', Courier, monospace" font-size="13" fill="#1a1a1a" font-weight="bold" text-anchor="middle">RANDOM_NUMBER (id, number)<tspan fill="#5b6570" font-weight="normal" font-size="11">   ·   every 5 s</tspan></text>
+<line x1="1136" y1="572" x2="254" y2="572" stroke="#b03a2e" stroke-width="1.8" marker-end="url(#arrow_red)"/>
+<text x="700" y="564" font-family="'Courier New', Courier, monospace" font-size="13" fill="#1a1a1a" font-weight="bold" text-anchor="middle">HASH_RESPONSE (id, hash_hex)</text>
+<line x1="1136" y1="620" x2="254" y2="620" stroke="#2e7d32" stroke-width="1.8" marker-end="url(#arrow_green)"/>
+<text x="700" y="612" font-family="'Courier New', Courier, monospace" font-size="13" fill="#1a1a1a" font-weight="bold" text-anchor="middle">KISS_REQUEST (OS info)<tspan fill="#5b6570" font-weight="normal" font-size="11">   ·   every 5 s</tspan></text>
+<line x1="254" y1="656" x2="1136" y2="656" stroke="#2e7d32" stroke-width="1.8" marker-end="url(#arrow_green)"/>
+<text x="700" y="648" font-family="'Courier New', Courier, monospace" font-size="13" fill="#1a1a1a" font-weight="bold" text-anchor="middle">KISS_RESPONSE (locale)</text>
+<line x1="254" y1="704" x2="1136" y2="704" stroke="#455a64" stroke-width="1.8" marker-end="url(#arrow_gray)"/>
+<text x="700" y="696" font-family="'Courier New', Courier, monospace" font-size="13" fill="#1a1a1a" font-weight="bold" text-anchor="middle">DISCONNECT (reason)</text>
+<text x="1154" y="696" font-family="Arial, Helvetica, sans-serif" font-size="10.2" fill="#6b6b6b" font-weight="normal" text-anchor="start">session- [userId]</text>
+<rect x="380" y="748" width="680" height="66" rx="8" fill="#fff4e2" stroke="#d79b00" stroke-width="1.3"/>
+<text x="720" y="770" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#b26a00" font-weight="bold" text-anchor="middle">SESSION TIMEOUT</text>
+<text x="720" y="792" font-family="Arial, Helvetica, sans-serif" font-size="11.5" fill="#333333" font-weight="normal" text-anchor="middle">60 s without PONG → server removes the session and closes the connection</text>
+<text x="700" y="904" font-family="Arial, Helvetica, sans-serif" font-size="10.8" fill="#555555" font-weight="normal" text-anchor="middle">Every payload is length-prefixed and big-endian · unsupported type → ERROR(0x02), session continues · bad magic/version → close</text>
 </svg>

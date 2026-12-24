@@ -11,6 +11,7 @@ from datetime import timezone
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import websockets
+
 from common.codec import *
 
 
@@ -54,7 +55,10 @@ async def run_client(host: str, port: int):
                     continue
 
                 if msg.type == MSG_BONJOUR:
-                    log("ws-client", f"BONJOUR server_language={msg.bonjour.server_language}")
+                    log(
+                        "ws-client",
+                        f"BONJOUR server_language={msg.bonjour.server_language}",
+                    )
 
                 elif msg.type == MSG_PING:
                     log("ws-client", f"PING ts={msg.ping.timestamp_ms}")
@@ -63,29 +67,49 @@ async def run_client(host: str, port: int):
                     log("ws-client", f"PONG ts={pong.timestamp_ms}")
 
                 elif msg.type == MSG_TIME_NOTIFICATION:
-                    log("ws-client", f"TIME_NOTIFICATION ts={msg.time_notif.timestamp_ms} iso={msg.time_notif.iso8601}")
+                    log(
+                        "ws-client",
+                        f"TIME_NOTIFICATION ts={msg.time_notif.timestamp_ms} iso={msg.time_notif.iso8601}",
+                    )
 
                 elif msg.type == MSG_KISS_REQUEST:
                     kr = msg.kiss_req
-                    log("ws-client", f"KISS_REQUEST os={kr.os_name} ver={kr.os_version} rel={kr.os_release} arch={kr.os_architecture}")
+                    log(
+                        "ws-client",
+                        f"KISS_REQUEST os={kr.os_name} ver={kr.os_version} rel={kr.os_release} arch={kr.os_architecture}",
+                    )
                     resp = KissResponse(
-                        language="en_US",
-                        encoding="UTF-8",
-                        time_zone="UTC")
+                        language="en_US", encoding="UTF-8", time_zone="UTC"
+                    )
                     await ws.send(resp.encode())
-                    log("ws-client", f"KISS_RESPONSE lang={resp.language} enc={resp.encoding} tz={resp.time_zone}")
+                    log(
+                        "ws-client",
+                        f"KISS_RESPONSE lang={resp.language} enc={resp.encoding} tz={resp.time_zone}",
+                    )
 
                 elif msg.type == MSG_ECHO_RESPONSE:
                     er = msg.echo_resp
-                    log("ws-client", f"ECHO_RESPONSE status={er.status} results={len(er.results)}")
+                    log(
+                        "ws-client",
+                        f"ECHO_RESPONSE status={er.status} results={len(er.results)}",
+                    )
                     for i, r in enumerate(er.results):
-                        log("ws-client", f"  Result #{i+1}: idx={r.idx} type={r.type} kv={r.kv}")
+                        log(
+                            "ws-client",
+                            f"  Result #{i+1}: idx={r.idx} type={r.type} kv={r.kv}",
+                        )
 
                 elif msg.type == MSG_HASH_RESPONSE:
-                    log("ws-client", f"HASH_RESPONSE id={msg.hash.id} hash={msg.hash.hash_hex}")
+                    log(
+                        "ws-client",
+                        f"HASH_RESPONSE id={msg.hash.id} hash={msg.hash.hash_hex}",
+                    )
 
                 elif msg.type == MSG_ERROR:
-                    log("ws-client", f"ERROR code={msg.error.code} msg={msg.error.message}")
+                    log(
+                        "ws-client",
+                        f"ERROR code={msg.error.code} msg={msg.error.message}",
+                    )
 
                 else:
                     log("ws-client", f"Unknown message type: 0x{msg.type:02x}")

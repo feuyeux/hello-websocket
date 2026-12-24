@@ -1,4 +1,4 @@
-name: Dependabot Auto Merge
+name: Auto-merge Dependencies
 
 on:
   pull_request_target:
@@ -9,7 +9,7 @@ permissions:
   pull-requests: write
 
 concurrency:
-  group: dependabot-auto-merge-${{ github.event.pull_request.number }}
+  group: auto-merge-${{ github.event.pull_request.number }}
   cancel-in-progress: true
 
 jobs:

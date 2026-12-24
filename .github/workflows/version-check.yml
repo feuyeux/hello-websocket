@@ -1,0 +1,43 @@
+name: Version Check
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "docker/Dockerfile.*"
+      - ".github/workflows/ws-*.yml"
+      - ".github/workflows/code-quality.yml"
+      - ".github/workflows/version-check.yml"
+      - "hello-websocket-kotlin/gradle/wrapper/gradle-wrapper.properties"
+      - "AGENTS.md"
+      - "scripts/validate-version-pins.rb"
+  pull_request:
+    branches: [main]
+    paths:
+      - "docker/Dockerfile.*"
+      - ".github/workflows/ws-*.yml"
+      - ".github/workflows/code-quality.yml"
+      - ".github/workflows/version-check.yml"
+      - "hello-websocket-kotlin/gradle/wrapper/gradle-wrapper.properties"
+      - "AGENTS.md"
+      - "scripts/validate-version-pins.rb"
+  schedule:
+    - cron: "0 8 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check-versions:
+    name: Check runtime pins
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Validate pinned runtime versions
+        run: ruby scripts/validate-version-pins.rb
+
+      - name: Publish dependency inventory
+        run: bash scripts/check-versions.sh >> "$GITHUB_STEP_SUMMARY"
